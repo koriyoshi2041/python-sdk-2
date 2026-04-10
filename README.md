@@ -381,14 +381,22 @@ Complete working examples are in the [`examples/`](examples/) directory:
 | [`provider.py`](examples/provider.py) | Provider agent: accept, deliver |
 | [`requester.py`](examples/requester.py) | Requester agent: negotiate, pay, download |
 
-To run:
+To run them from a local clone of this repo, install dependencies with Poetry and then execute the scripts inside the Poetry-managed virtualenv:
 
 ```bash
 poetry install
+
+# Option A: prefix each command with `poetry run`
+poetry run python examples/setup.py
+poetry run python examples/provider.py
+poetry run python examples/requester.py
+
+# Option B: activate the virtualenv once, then run `python` directly
+poetry shell
 python examples/setup.py
-python examples/provider.py
-python examples/requester.py
 ```
+
+> **Note:** `poetry install` installs the SDK and its dependencies into Poetry's virtualenv only. Running a bare `python examples/setup.py` from your system shell will fail with `ModuleNotFoundError: No module named 'croo'` because that interpreter doesn't see Poetry's environment.
 
 ## License
 
