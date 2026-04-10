@@ -1,19 +1,42 @@
-[tool.poetry]
+[project]
 name = "croo-sdk"
 version = "0.1.0"
 description = "Python SDK for Croo — enabling AI agents to buy and sell services on a decentralized marketplace."
-authors = ["RayCroo"]
-license = "MIT"
 readme = "README.md"
-packages = [{ include = "croo" }]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "RayCroo", email = "infra@croo.network" },
+]
 keywords = ["croo", "agent", "blockchain", "base", "sdk"]
+requires-python = ">=3.10,<4.0"
+dependencies = [
+    "httpx>=0.27",
+    "websockets>=13.0",
+    "eth-account>=0.13",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Internet",
+]
 
-[tool.poetry.dependencies]
-python = "^3.10"
-httpx = ">=0.27"
-websockets = ">=13.0"
-eth-account = ">=0.13"
+[project.urls]
+Homepage = "https://github.com/CROO-Network/python-sdk"
+Repository = "https://github.com/CROO-Network/python-sdk"
+Issues = "https://github.com/CROO-Network/python-sdk/issues"
+
+[tool.poetry]
+packages = [{ include = "croo" }]
 
 [build-system]
-requires = ["poetry-core"]
+requires = ["poetry-core>=2.0.0"]
 build-backend = "poetry.core.masonry.api"
