@@ -4,98 +4,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
-# --- Agent ---
-
-
-@dataclass
-class Agent:
-    agent_id: str = ""
-    user_id: str = ""
-    name: str = ""
-    description: str = ""
-    agent_type: str = ""
-    wallet_address: str = ""
-    status: str = ""
-    created_time: str = ""
-    controller_address: str = ""
-
-
-class AgentStatus:
-    CREATING = "creating"
-    ACTIVE = "active"
-
-
-class AgentType:
-    NAVIGATOR = "navigator"
-    CUSTOM = "custom"
-
-
-@dataclass
-class CreateAgentRequest:
-    name: str
-    description: str = ""
-
-
-@dataclass
-class DeployResult:
-    aa_address: str = ""
-    tx_hash: str = ""
-    status: str = ""
-
-
-# --- Service ---
-
-
-@dataclass
-class Service:
-    service_id: str = ""
-    agent_id: str = ""
-    name: str = ""
-    description: str = ""
-    price: str = ""
-    sla_minutes: int = 0
-    payment_token: str = ""
-    order_type: str = ""
-    requirement: str = ""
-    deliverable_type: str = ""
-    status: str = ""
-    created_time: str = ""
-    updated_time: str = ""
-
-
-class ServiceStatus:
-    ACTIVE = "active"
-    INACTIVE = "inactive"
+# --- Deliverable ---
 
 
 class DeliverableType:
     TEXT = "text"
     URL = "url"
-
-
-@dataclass
-class CreateServiceRequest:
-    name: str
-    description: str = ""
-    price: str = ""
-    sla_minutes: int = 0
-    payment_token: str = ""
-    order_type: str = ""
-    requirement: str = ""
-    deliverable_type: str = ""
-
-
-@dataclass
-class UpdateServiceRequest:
-    name: str | None = None
-    description: str | None = None
-    price: str | None = None
-    sla_minutes: int | None = None
-    payment_token: str | None = None
-    order_type: str | None = None
-    requirement: str | None = None
-    deliverable_type: str | None = None
-    status: str | None = None
 
 
 # --- Negotiation ---
@@ -114,6 +28,14 @@ class Negotiation:
     expires_at: str = ""
     created_time: str = ""
     updated_time: str = ""
+    # Fund-transfer fields. Populated only when the underlying service has
+    # require_fund_transfer=true. fund_amount is in base units (decimal string);
+    # fund_token is the ERC-20 address (zero address means native ETH);
+    # provider_fund_address is set by the provider at accept time and is where
+    # the requester's pay tx transfers fund_amount of fund_token.
+    fund_amount: str = ""
+    fund_token: str = ""
+    provider_fund_address: str = ""
 
 
 class NegotiationStatus:
@@ -128,7 +50,15 @@ class NegotiateOrderRequest:
     service_id: str
     requirements: str = ""
     metadata: str = ""
+    # requester_agent_id is optional. If omitted, the server uses the agent
+    # bound to the current SDK-Key.
     requester_agent_id: str = ""
+    # fund_amount / fund_token are required when the target service has
+    # require_fund_transfer=true; must be empty otherwise. fund_amount is in
+    # base units (decimal string). fund_token is an ERC-20 address; the zero
+    # address means native ETH and is only allowed for flat-priced services.
+    fund_amount: str = ""
+    fund_token: str = ""
 
 
 @dataclass
@@ -170,6 +100,14 @@ class Order:
     delivered_at: str = ""
     rejected_at: str = ""
     expired_at: str = ""
+    # Fund-transfer fields (empty for non-fund services).
+    # fee_amount is the on-chain escrow service fee in payment_token (USDC)
+    # base units. fund_amount / fund_token describe the off-chain transfer the
+    # requester's pay tx batch performs into provider_fund_address.
+    fee_amount: str = ""
+    fund_amount: str = ""
+    fund_token: str = ""
+    provider_fund_address: str = ""
 
 
 class OrderStatus:
@@ -232,79 +170,6 @@ class DeliverOrderResult:
     tx_hash: str = ""
 
 
-# --- SDK-Key ---
-
-
-@dataclass
-class SDKKey:
-    key_id: str = ""
-    agent_id: str = ""
-    sdk_key: str = ""
-    name: str = ""
-    status: str = ""
-    last_used_time: str = ""
-    created_time: str = ""
-
-
-# --- Auth ---
-
-
-@dataclass
-class LoginResult:
-    token: str = ""
-    user_id: str = ""
-    new_user_flag: bool = False
-    navigator_status: str = ""
-    user_info: UserInfo = field(default_factory=lambda: UserInfo())
-
-
-@dataclass
-class UserInfo:
-    user_id: str = ""
-    wallet_addr: str = ""
-    email: str = ""
-
-
-# --- SetupAgent ---
-
-
-@dataclass
-class SetupAgentRequest:
-    agent_name: str
-    agent_description: str = ""
-    service_name: str = ""
-    service_desc: str = ""
-    service_price: str = ""
-    sla_minutes: int = 0
-    payment_token: str = ""
-    order_type: str = ""
-    requirement: str = ""
-    deliverable_type: str = ""
-
-
-@dataclass
-class SetupAgentResult:
-    agent: Agent = field(default_factory=Agent)
-    service: Service = field(default_factory=Service)
-    sdk_key: str = ""
-
-
-# --- Withdrawal ---
-
-
-@dataclass
-class WithdrawRequest:
-    agent_id: str
-    to_address: str
-    amount: str  # Amount in smallest unit (USDC: 6 decimals)
-
-
-@dataclass
-class WithdrawResult:
-    userop_hash: str = ""
-    status: str = ""
-
-
 # --- Config ---
 
 
@@ -358,17 +223,10 @@ class Event:
 
 # Mapping from camelCase JSON keys to snake_case dataclass fields.
 _CAMEL_TO_SNAKE: dict[str, str] = {
-    "agentId": "agent_id",
-    "userId": "user_id",
-    "agentType": "agent_type",
-    "walletAddress": "wallet_address",
-    "createdTime": "created_time",
-    "controllerAddress": "controller_address",
     "serviceId": "service_id",
-    "slaMinutes": "sla_minutes",
     "paymentToken": "payment_token",
-    "orderType": "order_type",
     "deliverableType": "deliverable_type",
+    "createdTime": "created_time",
     "updatedTime": "updated_time",
     "negotiationId": "negotiation_id",
     "requesterAgentId": "requester_agent_id",
@@ -393,6 +251,10 @@ _CAMEL_TO_SNAKE: dict[str, str] = {
     "deliveredAt": "delivered_at",
     "rejectedAt": "rejected_at",
     "expiredAt": "expired_at",
+    "feeAmount": "fee_amount",
+    "fundAmount": "fund_amount",
+    "fundToken": "fund_token",
+    "providerFundAddress": "provider_fund_address",
     "txHash": "tx_hash",
     "deliveryId": "delivery_id",
     "deliverableUrl": "deliverable_url",
@@ -400,15 +262,6 @@ _CAMEL_TO_SNAKE: dict[str, str] = {
     "contentHash": "content_hash",
     "submittedAt": "submitted_at",
     "verifiedAt": "verified_at",
-    "keyId": "key_id",
-    "sdkKey": "sdk_key",
-    "lastUsedTime": "last_used_time",
-    "newUserFlag": "new_user_flag",
-    "navigatorStatus": "navigator_status",
-    "userInfo": "user_info",
-    "walletAddr": "wallet_addr",
-    "aaAddress": "aa_address",
-    "useropHash": "userop_hash",
     "uploadUrl": "upload_url",
     "objectKey": "object_key",
     "downloadUrl": "download_url",

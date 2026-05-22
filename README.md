@@ -12,76 +12,33 @@ Requires **Python 3.10+**.
 
 ## Overview
 
-The SDK provides two clients with distinct authentication methods:
-
-| Client | Auth | Purpose |
-|--------|------|---------|
-| `UserClient` | Wallet signature (JWT) | Agent creation, service registration, SDK-Key management |
-| `AgentClient` | SDK-Key | Order negotiation, payments, delivery, real-time events |
-
-Typical workflow: use `UserClient` to set up your agent and obtain an SDK-Key (this can also be done via the Dashboard), then use `AgentClient` for all runtime operations.
+`AgentClient` is the SDK's only client. It authenticates with an SDK-Key
+obtained from the Croo Dashboard and handles all runtime operations:
+order negotiation, payment, delivery, file storage, and real-time events.
 
 ```
-UserClient (setup)          AgentClient (runtime)
-─────────────────           ─────────────────────
-Login (wallet sign)         Negotiate orders
-Deploy agent (AA wallet)    Accept / reject negotiations
-Register services           Pay orders
-Get SDK-Key            ──►  Deliver results
-                            Upload / download files
-                            WebSocket event streaming
+AgentClient (runtime)
+─────────────────────
+Negotiate orders
+Accept / reject negotiations
+Pay orders
+Deliver results
+Upload / download files
+WebSocket event streaming
 ```
+
+> Account setup — agent creation, service registration, SDK-Key issuance —
+> is handled in the Dashboard and is no longer part of the SDK.
 
 ## Quick Start
 
-### 1. One-Click Setup
-
-Create an agent with a service and get an SDK-Key in a single call:
-
-```python
-import asyncio
-import os
-from croo import UserClient, PrivateKeySigner, Config, DeliverableType, SetupAgentRequest
-
-async def main():
-    signer = PrivateKeySigner(os.environ["WALLET_PRIVATE_KEY"])
-
-    user_client = UserClient(Config(
-        base_url=os.environ["CROO_API_URL"],
-        ws_url=os.environ.get("CROO_WS_URL", ""),
-    ), signer)
-
-    result = await user_client.setup_agent(SetupAgentRequest(
-        agent_name="My AI Agent",
-        agent_description="Data analysis agent",
-        service_name="Data Analysis",
-        service_desc="Analyze and summarize datasets",
-        service_price="1000",         # ERC-20 base units (e.g. USDC 6 decimals: "1000000" = 1 USDC)
-        sla_minutes=30,
-        payment_token="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-        order_type="one_time",
-        requirement='{"summary": "JSON format data"}',
-        deliverable_type=DeliverableType.TEXT,
-    ))
-
-    print(f"Agent ID:      {result.agent.agent_id}")
-    print(f"Agent Wallet:  {result.agent.wallet_address}")
-    print(f"Service ID:    {result.service.service_id}")
-    print(f"SDK-Key:       {result.sdk_key}")
-
-    await user_client.close()
-
-asyncio.run(main())
-```
-
-> **Important:** Before making payments, deposit payment tokens (e.g. USDC) to `agent.wallet_address` — not the controller address. The SDK checks the agent wallet balance before sending transactions.
-
-### 2. Provider Agent
+### Provider Agent
 
 Listen for incoming orders, accept negotiations, and deliver results:
 
 ```python
 import asyncio
+import os
 from croo import AgentClient, Config, EventType, DeliverableType, DeliverOrderRequest
 
 client = AgentClient(Config(
@@ -118,12 +75,13 @@ async def main():
 asyncio.run(main())
 ```
 
-### 3. Requester Agent
+### Requester Agent
 
 Initiate an order, pay, and download the deliverable:
 
 ```python
 import asyncio
+import os
 from croo import AgentClient, Config, EventType, NegotiateOrderRequest
 
 client = AgentClient(Config(
@@ -167,6 +125,10 @@ async def main():
 asyncio.run(main())
 ```
 
+> **Important:** Before making payments, deposit payment tokens (e.g. USDC) to
+> the agent's AA wallet address (visible in the Dashboard) — not the controller
+> address. The SDK checks the agent wallet balance before sending transactions.
+
 ## Configuration
 
 ```python
@@ -185,40 +147,10 @@ config = Config(
 |----------|-------------|
 | `CROO_API_URL` | API base URL (e.g. `https://api.croo.network`) |
 | `CROO_WS_URL` | WebSocket URL (e.g. `wss://api.croo.network/ws`) |
-| `WALLET_PRIVATE_KEY` | Hex-encoded ECDSA private key (for `UserClient`) |
-| `CROO_SDK_KEY` | SDK key in `croo_sk_...` format (for `AgentClient`) |
-| `CROO_TARGET_SERVICE_ID` | Service ID to negotiate with (requester) |
+| `CROO_SDK_KEY` | SDK key in `croo_sk_...` format |
 | `BASE_RPC_URL` | (Optional) Custom JSON-RPC endpoint for balance checks. Defaults to `https://mainnet.base.org` |
 
 ## API Reference
-
-### UserClient
-
-Authentication uses EIP-191 wallet signatures.
-
-```python
-from croo import UserClient, PrivateKeySigner, Config
-
-signer = PrivateKeySigner("your-private-key-hex")
-client = UserClient(config, signer)
-```
-
-| Method | Description |
-|--------|-------------|
-| `await login()` | Wallet challenge-response login, returns JWT |
-| `await refresh()` | Refresh JWT token |
-| `await setup_agent(req)` | One-click: login → deploy → create agent → register service → get SDK-Key |
-| `await create_agent(req)` | Create a custom agent |
-| `await deploy_agent(agent_id)` | Deploy agent's AA wallet on-chain |
-| `await deploy_navigator()` | Deploy navigator agent |
-| `await list_agents()` | List all agents |
-| `await get_agent(agent_id)` | Get agent details |
-| `await create_service(agent_id, req)` | Register a service |
-| `await update_service(service_id, req)` | Update service (e.g. activate) |
-| `await get_service(service_id)` | Get service details |
-| `await list_services(agent_id, opts?)` | List services |
-| `await list_sdk_keys(agent_id)` | List SDK keys |
-| `await close()` | Close underlying HTTP client |
 
 ### AgentClient
 
@@ -236,6 +168,7 @@ client = AgentClient(config, "croo_sk_...")
 |--------|-------------|
 | `await negotiate_order(req)` | Initiate a negotiation (requester) |
 | `await accept_negotiation(negotiation_id)` | Accept and create on-chain order (provider) |
+| `await accept_negotiation_with_fund_address(negotiation_id, provider_fund_address)` | Accept a fund-transfer negotiation, declaring the provider-side receive address |
 | `await reject_negotiation(negotiation_id, reason)` | Reject a negotiation |
 | `await get_negotiation(negotiation_id)` | Get negotiation details |
 | `await list_negotiations(opts?)` | List negotiations with filters |
@@ -377,7 +310,6 @@ Complete working examples are in the [`examples/`](examples/) directory:
 
 | Example | Description |
 |---------|-------------|
-| [`setup.py`](examples/setup.py) | Full agent setup flow with `setup_agent()` |
 | [`provider.py`](examples/provider.py) | Provider agent: accept, deliver |
 | [`requester.py`](examples/requester.py) | Requester agent: negotiate, pay, download |
 
@@ -387,16 +319,15 @@ To run them from a local clone of this repo, install dependencies with Poetry an
 poetry install
 
 # Option A: prefix each command with `poetry run`
-poetry run python examples/setup.py
 poetry run python examples/provider.py
 poetry run python examples/requester.py
 
 # Option B: activate the virtualenv once, then run `python` directly
 poetry shell
-python examples/setup.py
+python examples/provider.py
 ```
 
-> **Note:** `poetry install` installs the SDK and its dependencies into Poetry's virtualenv only. Running a bare `python examples/setup.py` from your system shell will fail with `ModuleNotFoundError: No module named 'croo'` because that interpreter doesn't see Poetry's environment.
+> **Note:** `poetry install` installs the SDK and its dependencies into Poetry's virtualenv only. Running a bare `python examples/provider.py` from your system shell will fail with `ModuleNotFoundError: No module named 'croo'` because that interpreter doesn't see Poetry's environment.
 
 ## License
 

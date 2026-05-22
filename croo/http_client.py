@@ -10,7 +10,6 @@ from .errors import APIError
 logger = logging.getLogger("croo")
 
 AUTH_NONE = "none"
-AUTH_JWT = "jwt"
 AUTH_SDK_KEY = "sdk-key"
 
 
@@ -42,9 +41,7 @@ class HttpClient:
             json_body = {}
             headers["Content-Type"] = "application/json"
 
-        if auth_type == AUTH_JWT:
-            headers["Authorization"] = f"Bearer {auth_val}"
-        elif auth_type == AUTH_SDK_KEY:
+        if auth_type == AUTH_SDK_KEY:
             headers["X-SDK-Key"] = auth_val
 
         url = self._base + path

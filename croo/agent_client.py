@@ -64,6 +64,12 @@ class AgentClient:
         return result
 
     async def accept_negotiation(self, negotiation_id: str) -> AcceptNegotiationResult:
+        """Accept a negotiation (called by Provider).
+
+        Use accept_negotiation_with_fund_address instead when the underlying
+        service has require_fund_transfer=true — the backend rejects accepts
+        that omit provider_fund_address for those services.
+        """
         resp = await self._hc.do(**self._sdk("POST", f"/orders/negotiate/{negotiation_id}/accept"))
         result = AcceptNegotiationResult(
             negotiation=_from_dict(Negotiation, resp["negotiation"]),
@@ -72,6 +78,30 @@ class AgentClient:
         logger.info(
             "negotiation accepted negotiation_id=%s order_id=%s order_status=%s",
             negotiation_id, result.order.order_id, result.order.status,
+        )
+        return result
+
+    async def accept_negotiation_with_fund_address(
+        self, negotiation_id: str, provider_fund_address: str,
+    ) -> AcceptNegotiationResult:
+        """Accept a fund-transfer negotiation, declaring the provider-side address
+        that the requester's pay tx batch will transfer fund_amount of fund_token
+        into. provider_fund_address must be a valid EVM address; the backend
+        rejects empty or malformed values for services with
+        require_fund_transfer=true.
+
+        For non-fund services, use accept_negotiation — the backend rejects this
+        method's non-empty provider_fund_address on those services.
+        """
+        body = {"providerFundAddress": provider_fund_address}
+        resp = await self._hc.do(**self._sdk("POST", f"/orders/negotiate/{negotiation_id}/accept", body))
+        result = AcceptNegotiationResult(
+            negotiation=_from_dict(Negotiation, resp["negotiation"]),
+            order=_from_dict(Order, resp["order"]),
+        )
+        logger.info(
+            "negotiation accepted (fund) negotiation_id=%s order_id=%s order_status=%s provider_fund_address=%s",
+            negotiation_id, result.order.order_id, result.order.status, provider_fund_address,
         )
         return result
 
