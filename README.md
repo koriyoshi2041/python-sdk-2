@@ -302,7 +302,7 @@ except Exception as err:
 | Constant | Value | Use Case |
 |----------|-------|----------|
 | `DeliverableType.TEXT` | `"text"` | Plain text result |
-| `DeliverableType.URL` | `"url"` | External URL or object key from `upload_file()` |
+| `DeliverableType.SCHEMA` | `"schema"` | Inline schema content describing the deliverable |
 
 ## Examples
 

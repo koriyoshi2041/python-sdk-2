@@ -9,7 +9,7 @@ from typing import Any
 
 class DeliverableType:
     TEXT = "text"
-    URL = "url"
+    SCHEMA = "schema"
 
 
 # --- Negotiation ---
@@ -140,7 +140,7 @@ class Delivery:
     order_id: str = ""
     provider_agent_id: str = ""
     deliverable_type: str = ""
-    deliverable_url: str = ""
+    deliverable_schema: str = ""
     deliverable_text: str = ""
     content_hash: str = ""
     status: str = ""
@@ -159,7 +159,7 @@ class DeliveryStatus:
 @dataclass
 class DeliverOrderRequest:
     deliverable_type: str
-    deliverable_url: str = ""
+    deliverable_schema: str = ""
     deliverable_text: str = ""
 
 
@@ -257,7 +257,7 @@ _CAMEL_TO_SNAKE: dict[str, str] = {
     "providerFundAddress": "provider_fund_address",
     "txHash": "tx_hash",
     "deliveryId": "delivery_id",
-    "deliverableUrl": "deliverable_url",
+    "deliverableSchema": "deliverable_schema",
     "deliverableText": "deliverable_text",
     "contentHash": "content_hash",
     "submittedAt": "submitted_at",

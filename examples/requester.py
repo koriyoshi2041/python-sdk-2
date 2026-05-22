@@ -42,9 +42,8 @@ async def main() -> None:
                 delivery = await client.get_delivery(e.order_id)
                 if delivery.deliverable_type == DeliverableType.TEXT:
                     print(f"Delivery text: {delivery.deliverable_text}")
-                elif delivery.deliverable_type == DeliverableType.URL:
-                    download_url = await client.get_download_url(delivery.deliverable_url)
-                    print(f"Download: {download_url}")
+                elif delivery.deliverable_type == DeliverableType.SCHEMA:
+                    print(f"Delivery schema: {delivery.deliverable_schema}")
             except Exception as err:
                 print(f"get delivery error: {err}")
             done.set()
