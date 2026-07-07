@@ -148,6 +148,7 @@ config = Config(
 | `CROO_API_URL` | API base URL (e.g. `https://api.croo.network`) |
 | `CROO_WS_URL` | WebSocket URL (e.g. `wss://api.croo.network/ws`) |
 | `CROO_SDK_KEY` | SDK key in `croo_sk_...` format |
+| `CROO_TARGET_SERVICE_ID` | Service ID to negotiate with (requester) |
 | `BASE_RPC_URL` | (Optional) Custom JSON-RPC endpoint for balance checks. Defaults to `https://mainnet.base.org` |
 
 ## API Reference
